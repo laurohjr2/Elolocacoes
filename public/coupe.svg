@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 260">
+<defs>
+<linearGradient id="body" x1=".25" y1="0" x2=".4" y2="1"><stop stop-color="#0b0c0e"/><stop offset=".22" stop-color="#50555a"/><stop offset=".24" stop-color="#202326"/><stop offset=".49" stop-color="#070809"/><stop offset=".53" stop-color="#35383b"/><stop offset=".58" stop-color="#121416"/><stop offset=".78" stop-color="#010203"/><stop offset="1" stop-color="#303338"/></linearGradient>
+<linearGradient id="glass" x2=".85" y2=".45"><stop stop-color="#747477"/><stop offset=".3" stop-color="#212427"/><stop offset=".38" stop-color="#36393a"/><stop offset=".4" stop-color="#15181b"/><stop offset="1" stop-color="#020305"/></linearGradient>
+<linearGradient id="chrome"><stop stop-color="#333"/><stop offset=".4" stop-color="#aaa"/><stop offset=".6" stop-color="#fff"/><stop offset=".8" stop-color="#777"/><stop offset="1" stop-color="#222"/></linearGradient>
+<radialGradient id="beam"><stop stop-color="#fff"/><stop offset=".2" stop-color="#c5e4ff" stop-opacity=".47"/><stop offset="1" stop-color="#d7e9ff" stop-opacity="0"/></radialGradient>
+<pattern id="mesh" width="14" height="8" patternUnits="userSpaceOnUse"><path d="M0 0l7 6 7-6" fill="none" stroke="#282828" stroke-width="2"/></pattern>
+<path id="spoke" d="M0 0L-7-64 0-68 4-16 22-64 27-57 6 0Z" fill="url(#chrome)"/>
+</defs>
+<path d="M55 260L52 222Q43 202 72 178Q119 115 370 78Q486-3 628-10L880-20V219L750 246L674 260Z" fill="url(#body)" stroke="#595c60"/>
+<path d="M385 80Q519-13 774 1Q705 32 655 94Q565 76 385 80" fill="url(#glass)" stroke="#616266"/>
+<path d="M415 70Q523 4 710 4Q547-2 415 70M640 93Q738-10 810 0Q753 9 651 97" fill="url(#chrome)"/>
+<path d="M712 78Q777 2 825 3L880 1V70Z" fill="#020305" stroke="#545454"/>
+<path d="M777 93Q762 45 834 54L846 67Q848 79 784 78L783 96Z" fill="url(#body)" stroke="#666"/>
+<path d="M106 156Q253 74 590 90Q411 112 313 193L87 176Z" fill="url(#glass)"/>
+<path d="M330 183Q420 108 618 87Q480 115 330 183M72 171Q162 107 371 82Q160 114 72 171M383 191Q571 86 687 94Q586 92 383 191" fill="url(#chrome)"/>
+<path d="M50 221L75 198L321 215L284 260H65Z" fill="#020304" stroke="#777"/>
+<path d="M52 222L75 201L313 217L280 260H67Z" fill="url(#mesh)"/>
+<path d="M371 201L423 172L623 120L567 190Q545 205 371 201Z" fill="black" stroke="#696c70" stroke-width="2"/>
+<path d="M396 195L473 185L490 156L596 133L562 178Z" fill="url(#glass)"/>
+<path d="M400 196L546 181L603 137L554 187L448 198ZM464 181L477 162L518 154L497 174ZM516 171L530 150L575 142L552 164Z" fill="#e9f3ff"/>
+<ellipse cx="518" cy="173" rx="103" ry="20" fill="url(#beam)" transform="rotate(-11 518 173)"/>
+<path d="M361 224L569 206L526 260H324Z" fill="#010204" stroke="#666"/>
+<path d="M594 260Q645 80 734 110Q790 124 754 260Z" fill="#020303" stroke="url(#chrome)" stroke-width="3"/>
+<g transform="translate(694 238) skewX(-15) scale(.65 1)">
+<circle r="112" fill="#101113"/><circle r="87" stroke="url(#chrome)" stroke-width="6"/><circle r="66" fill="#151719"/>
+<g transform="scale(1.22)"><use href="#spoke"/><use href="#spoke" transform="rotate(45)"/><use href="#spoke" transform="rotate(90)"/><use href="#spoke" transform="rotate(135)"/><use href="#spoke" transform="rotate(180)"/><use href="#spoke" transform="rotate(225)"/><use href="#spoke" transform="rotate(270)"/><use href="#spoke" transform="rotate(315)"/></g><circle r="16" fill="#333" stroke="#777"/></g>
+<path d="M772 237L880 100L804 222Z" fill="url(#glass)"/>
+</svg>

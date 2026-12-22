@@ -1,0 +1,11 @@
+services:
+  elo:
+    build: .
+    ports: ["127.0.0.1:${ELO_PORT:-3080}:3080"]
+    environment:
+      NODE_ENV: production
+      TZ: America/Sao_Paulo
+    volumes: ["base:/app/data"]
+    restart: unless-stopped
+volumes:
+  base:
