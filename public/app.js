@@ -161,6 +161,7 @@ async function load() {
   orgId = data.orgId;
   if (!data.d) {
     localStorage.theme ??= "dark";
+    applyAppearance();
     document.body.className = "auth " + localStorage.theme;
     const logo = `<div class="eloLogo">${icon("link-2")}<div>Elo Locações<small>Gestão de frotas</small></div></div>`;
     $("main").innerHTML = `
@@ -205,7 +206,7 @@ async function load() {
     };
     return;
   }
-  ({ d, v, orgs, demo } = data);
+  ({ d, v, orgs, demo, member, members } = data);
   render();
 }
 function render() {
@@ -214,6 +215,7 @@ function render() {
   if (!nav[page] || page === "checks") page = "home";
   localStorage.theme ??= "dark";
   document.body.className = localStorage.theme;
+  applyAppearance();
   bills = d.rents
     .flatMap(charges)
     .map((c) => ({ ...c, paid: d.paid[c.key] }))
@@ -277,7 +279,7 @@ function render() {
     (alerts.length ? "<em></em>" : "") +
     '</a><a class="profile" href="#settings"><strong>' +
     esc(
-      d.admin
+      (member?.name || d.admin)
         .split(" ")
         .map((x) => x[0])
         .join("")
@@ -285,7 +287,7 @@ function render() {
         .toUpperCase(),
     ) +
     "</strong><div>" +
-    sub(d.admin, "Administrador") +
+    sub(member?.name || d.admin, member ? "Equipe" : "Administrador") +
     "</div>" +
     icon("chevron-down") +
     "</a>";
@@ -1559,8 +1561,190 @@ function makePdf(owner, vehicle) {
       (vehicle ? list[0].c.plate : owner || selectedOwner),
   );
 }
+let member, members;
+const collection = {
+  black: ["Cupê preto", "#ffc461", "#39445b"],
+  orange: ["Esportivo laranja", "#ff984b", "#bf4809"],
+  mustang: ["Mustang GT", "#79baff", "#175be1"],
+  viper: ["Viper GTS", "#ff8284", "#b52134"],
+  huracan: ["Lamborghini Huracán", "#b8e957", "#537709"],
+  porsche: ["Porsche 911 GT3", "#ffcd54", "#a85c00"],
+  ferrari: ["Ferrari F8", "#ff7777", "#c02430"],
+  gtr: ["Nissan GT-R", "#e595ff", "#9335b6"],
+  bmw: ["BMW M4", "#67bfff", "#0c5bc6"],
+  challenger: ["Dodge Challenger", "#c4a2ff", "#673bb0"],
+  onix: ["Chevrolet Onix", "#96e4c9", "#13745b", true],
+  plus: ["Onix Plus", "#ff939c", "#992539", true],
+  tracker: ["Chevrolet Tracker", "#8fbfff", "#1d5797", true],
+  mobi: ["Fiat Mobi", "#ff7474", "#ab1c1c", true],
+  cronos: ["Fiat Cronos", "#adc5fb", "#33548a", true],
+  kwid: ["Renault Kwid", "#ffa86d", "#934724", true],
+  peugeot: ["Peugeot 208", "#c2c6df", "#465373", true],
+  hb20: ["Hyundai HB20", "#80c8ff", "#1557ba", true],
+  ka: ["Ford Ka", "#79d4eb", "#076682", true],
+  versa: ["Nissan Versa", "#adcae2", "#486588", true],
+  polo: ["Polo", "#98dfec", "#086b81", true],
+  argo: ["Argo Trekking", "#ffdb54", "#955900", true],
+};
+const layouts = {
+  classic: "Clássico",
+  wide: "Panorâmico",
+  compact: "Compacto",
+};
+const mode = () => (localStorage.theme ? "dark" : "light");
+function themeChoice() {
+  const key = mode();
+  const wall = localStorage["wall-" + key],
+    layout = localStorage["layout-" + key];
+  return {
+    wall: Object.hasOwn(collection, wall)
+      ? wall
+      : key === "dark"
+        ? "black"
+        : "orange",
+    layout: Object.hasOwn(layouts, layout) ? layout : "classic",
+  };
+}
+function applyAppearance() {
+  const { wall, layout } = themeChoice(),
+    body = document.body,
+    dark = mode() === "dark";
+  body.style.setProperty("--car", "url(/" + wall + ".webp)");
+  body.style.setProperty("--accent", collection[wall][dark ? 1 : 2]);
+  body.dataset.layout = layout;
+}
+let popular = false;
+function gallery() {
+  const { wall, layout } = themeChoice();
+  return card(
+    "Gerencial · Aparência",
+    `
+ <p class="notice">Escolha um carro para o login e o painel. Cada modo mantém suas preferências neste navegador.</p>
+ <div class="actions">${btn("Esportivos · 10", "group:sport", "", popular ? "" : "active")}${btn("Populares · 12", "group:popular", "", popular ? "active" : "")}<small>Em uso · ${collection[wall][0]}</small></div>
+ <div class="carsGallery">${Object.entries(collection)
+   .filter(([, c]) => !!c[3] === popular)
+   .map(
+     ([id, [name]]) =>
+       `<button data-do="wall:${id}" aria-pressed="${id === wall}"><img src="/${id}.webp" alt=""><span>${name}${id === wall ? icon("circle-check") : ""}</span></button>`,
+   )
+   .join("")}</div>
+ <div class="actions"><b>Layout do painel</b>${Object.entries(layouts)
+   .map(([id, label]) =>
+     btn(label, "layout:" + id, "", id === layout ? "active" : ""),
+   )
+   .join("")}</div>`,
+    '<div class="actions">' +
+      btn("Claro", "mode:light", "sun", mode() === "light" ? "active" : "") +
+      btn("Escuro", "mode:dark", "moon", mode() === "dark" ? "active" : "") +
+      "</div>",
+  );
+}
+function team() {
+  if (!members) return "";
+  return card(
+    "Usuários da equipe",
+    '<p class="notice">A equipe pode consultar e alterar os dados operacionais desta locadora. Apenas o administrador gerencia acessos. Inativar mantém o histórico.</p>' +
+      (members.length
+        ? table(
+            "Nome|Usuário|Status|Ações",
+            members.map((m) => [
+              esc(m.name),
+              esc(m.login),
+              badge(m.active ? "Ativo" : "Inativo"),
+              '<div class="actions">' +
+                btn("Editar", "user:" + m.id, "pencil") +
+                btn(m.active ? "Inativar" : "Reativar", "access:" + m.id) +
+                btn("Histórico", "history:" + m.id, "history") +
+                "</div>",
+            ]),
+          )
+        : "<small>Nenhum usuário adicional cadastrado.</small>"),
+    btn("Novo usuário", "user", "user-plus", "primary"),
+  );
+}
+async function manage(op, id) {
+  const m = members.find((x) => x.id == id);
+  const dialog = $("dialog");
+  if (op === "access") {
+    if (
+      !confirm(
+        (m.active
+          ? "Inativar e encerrar o acesso de "
+          : "Reativar o acesso de ") +
+          m.name +
+          "?",
+      )
+    )
+      return;
+    await api("members", { id: m.id, active: !m.active });
+    return load();
+  }
+  if (op === "history") {
+    const events = await api("history/" + m.id);
+    dialog.innerHTML =
+      "<h2>Histórico de " +
+      esc(m.name) +
+      "</h2>" +
+      table(
+        "Data e hora|Ação|Cadastro|Responsável",
+        events.map((e) => [
+          new Date(e.at).toLocaleString("pt-BR"),
+          esc(e.action),
+          sub(e.name, e.login),
+          esc(e.actor),
+        ]),
+      ) +
+      "<footer>" +
+      btn("Fechar", "cancel") +
+      "</footer>";
+  } else {
+    dialog.innerHTML =
+      "<h2>" +
+      (m ? "Editar usuário" : "Novo usuário") +
+      "</h2><form>" +
+      fields(
+        {
+          name: "Nome completo",
+          login: "Usuário",
+          password: m
+            ? "Nova senha (deixe em branco para manter)|password?"
+            : "Senha (mín. 10 caracteres)|password",
+        },
+        m || {},
+      ) +
+      '<p class="notice">Use um login único sem espaços. ' +
+      (m ? "Ao salvar, o usuário deverá entrar novamente." : "") +
+      "</p><footer>" +
+      btn("Cancelar", "cancel") +
+      '<button class="primary">Salvar usuário</button></footer></form>';
+    const form = dialog.querySelector("form");
+    form.elements.password.autocomplete = "new-password";
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const saveButton = form.querySelector(".primary");
+      saveButton.disabled = true;
+      try {
+        await api("members", {
+          ...Object.fromEntries(new FormData(form)),
+          id: m?.id,
+        });
+        dialog.close();
+        await load();
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        saveButton.disabled = false;
+      }
+    };
+  }
+  dialog.showModal();
+  lucide.createIcons();
+}
+
 function settings() {
   return (
+    team() +
+    gallery() +
     card(
       "Dados da locadora",
       "<p>" +
@@ -1568,7 +1752,7 @@ function settings() {
         " · " +
         esc(d.admin) +
         "</p>" +
-        btn("Editar dados e logo", "edit:settings", "image") +
+        (member ? "" : btn("Editar dados e logo", "edit:settings", "image")) +
         btn("Sair", "exit", "log-out"),
     ) +
     card(
@@ -2683,7 +2867,8 @@ document.onclick = async (e) => {
     if (op === "print") return print();
     if (op === "exit") {
       await api("exit", {});
-      location.href = location.pathname;
+      history.replaceState(null, "", location.pathname);
+      location.reload();
       return;
     }
     if (op === "toggle" && confirm("Alterar acesso da locadora?")) {
@@ -2705,9 +2890,24 @@ document.onclick = async (e) => {
         return;
       }
     }
+    if (["user", "access", "history"].includes(op)) return await manage(op, k);
+    if (op === "group") {
+      popular = k === "popular";
+      return render();
+    }
+    if (op === "wall" || op === "layout") {
+      localStorage[op + "-" + mode()] = k;
+      return render();
+    }
+    if (op === "mode") {
+      localStorage.theme = k === "dark" ? "dark" : "";
+      return render();
+    }
     if (op === "theme") {
       localStorage.theme = localStorage.theme ? "" : "dark";
       document.body.classList.toggle("dark", !!localStorage.theme);
+      applyAppearance();
+      if (page === "settings" && d) return render();
       button.innerHTML = icon(localStorage.theme ? "sun" : "moon");
       lucide.createIcons();
       return;

@@ -12,6 +12,95 @@ const db = new DatabaseSync(demo ? ":memory:" : "data/elo.db"),
 db.exec(
   "CREATE TABLE IF NOT EXISTS org(id INTEGER PRIMARY KEY, login TEXT UNIQUE, pass TEXT, active INTEGER DEFAULT 1, version INTEGER DEFAULT 1, body TEXT); CREATE TABLE IF NOT EXISTS files(id TEXT PRIMARY KEY, org INTEGER, mime TEXT, content BLOB)",
 );
+db.exec(`
+CREATE TABLE IF NOT EXISTS members(
+ id INTEGER PRIMARY KEY, org INTEGER NOT NULL REFERENCES org(id),
+ name TEXT NOT NULL, login TEXT UNIQUE NOT NULL COLLATE NOCASE,
+ salt TEXT NOT NULL, pass TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS member_events(
+ id INTEGER PRIMARY KEY, org INTEGER NOT NULL, member INTEGER NOT NULL,
+ at INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, name TEXT NOT NULL, login TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS member_history ON member_events(org,member,id);
+CREATE TRIGGER IF NOT EXISTS unique_org_login BEFORE INSERT ON org
+ WHEN EXISTS(SELECT 1 FROM members WHERE login=NEW.login)
+ BEGIN SELECT RAISE(ABORT,'Login indisponível'); END;
+`);
+function logMember(m, actor, action) {
+  sql(
+    "insert into member_events(org,member,at,actor,action,name,login) values(?,?,?,?,?,?,?)",
+  ).run(m.org, m.id, Date.now(), actor, action, m.name, m.login);
+}
+function updateMember({ org, member, body: b }, res) {
+  if (member) return res.sendStatus(403);
+  const old =
+    b.id == null
+      ? null
+      : sql("select * from members where org=? and id=?").get(org.id, b.id);
+  if (b.id != null && !old) return res.sendStatus(404);
+  let action,
+    id = old?.id;
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    if (old && typeof b.active === "boolean") {
+      action = b.active ? "Reativado" : "Inativado";
+      sql("update members set active=? where id=?").run(+b.active, id);
+    } else {
+      const name = b.name?.trim(),
+        login = b.login?.trim();
+      if (
+        !name ||
+        name.length > 100 ||
+        !login ||
+        login.length > 80 ||
+        /\s/.test(login) ||
+        ((!old || b.password) &&
+          (typeof b.password !== "string" ||
+            b.password.length < 10 ||
+            b.password.length > 256))
+      )
+        throw Error();
+      if (
+        sql("select 1 from org where login=? collate nocase").get(login) ||
+        sql("select 1 from members where login=? and id<>?").get(login, id ?? 0)
+      ) {
+        db.exec("ROLLBACK");
+        return res
+          .status(409)
+          .send("Este usuário já está em uso. Escolha outro login.");
+      }
+      const salt = b.password ? randomUUID() : old.salt,
+        pass = b.password ? hash(b.password, salt) : old.pass;
+      if (old) {
+        sql("update members set name=?,login=?,salt=?,pass=? where id=?").run(
+          name,
+          login,
+          salt,
+          pass,
+          id,
+        );
+        action = b.password ? "Editado e senha alterada" : "Editado";
+      } else {
+        id = sql(
+          "insert into members(org,name,login,salt,pass) values(?,?,?,?,?)",
+        ).run(org.id, name, login, salt, pass).lastInsertRowid;
+        action = "Criado";
+      }
+    }
+    logMember(
+      sql("select * from members where id=?").get(id),
+      org.login,
+      action,
+    );
+    db.exec("COMMIT");
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+  for (const [token, s] of sessions)
+    if (s.member === id) sessions.delete(token);
+  res.json({});
+}
+
 const sessions = new Map(),
   hash = (p, l) => scryptSync(p, l, 64).toString("hex");
 const empty = () => !sql("select id from org limit 1").get();
@@ -97,10 +186,23 @@ app.post("/login", rateLimit({ windowMs: 60000, limit: 12 }), (req, res) => {
   const org = sql("select id,pass from org where login=? and active=1").get(
     login,
   );
-  if (!org || hash(password, login) !== org.pass)
+  const member = org
+    ? null
+    : sql(
+        "select m.* from members m join org o on o.id=m.org where m.login=? and m.active=1 and o.active=1",
+      ).get(login);
+  if (
+    !(org || member) ||
+    hash(password, member?.salt ?? login) !== (org || member).pass
+  )
     return res.status(403).send("Confira o acesso e a senha");
   const token = randomUUID();
-  sessions.set(token, { id: org.id, end: Date.now() + 43200000 });
+  if (member) logMember(member, member.login, "Entrou");
+  sessions.set(token, {
+    id: org?.id ?? member.org,
+    member: member?.id,
+    end: Date.now() + 43200000,
+  });
   res.cookie("elo", token, { httpOnly: true, sameSite: "strict" }).json({});
 });
 app.use((req, res, next) => {
@@ -113,6 +215,12 @@ app.use((req, res, next) => {
   req.org = sql("select * from org where id=? and active=1").get(
     s?.end > Date.now() ? s.id : demo ? 1 : 0,
   );
+  if (s?.member) {
+    req.member = sql(
+      "select id,name,login from members where id=? and org=? and active=1",
+    ).get(s.member, s.id);
+    if (!req.member || s.end <= Date.now()) return res.status(401).json({});
+  }
   if (!req.org) return res.status(401).json({ setup: empty() });
   if (req.get("X-Org") && req.get("X-Org") !== String(req.org.id))
     return res.status(409).send("Sessão alterada. Recarregue a página.");
@@ -154,29 +262,53 @@ app.post("/versions", ({ org, body: b }, res) => {
       .map((v) => ({ ...v, expires: v.created + validity })),
   );
 });
-app.get("/state", ({ org: o }, res) =>
+app.post("/members", updateMember);
+app.get("/history/:id", ({ member, org, params }, res) => {
+  if (member) return res.sendStatus(403);
+  res.json(
+    sql(
+      "select at,actor,action,name,login from member_events where org=? and member=? order by id desc",
+    ).all(org.id, params.id),
+  );
+});
+app.get("/state", ({ org: o, member }, res) =>
   res.json({
     d: JSON.parse(o.body),
     v: o.version,
     orgId: o.id,
+    member,
+    members: member
+      ? null
+      : sql(
+          "select id,name,login,active from members where org=? order by active desc,name",
+        ).all(o.id),
     demo,
     orgs:
-      o.id === 1
+      !member && o.id === 1
         ? sql(
             "select id,login,active,json_extract(body,'$.name') as name from org",
           ).all()
         : null,
   }),
 );
-app.post("/org", ({ org, body: b }, res) => {
-  if (org.id !== 1) return res.sendStatus(403);
+app.post("/org", ({ org, member, body: b }, res) => {
+  if (member || org.id !== 1) return res.sendStatus(403);
   if (b.id) {
     sql("update org set active=1-active where id=? and id>1").run(b.id);
     for (let [k, s] of sessions) if (s.id == b.id) sessions.delete(k);
   } else create(b.login, b.password, b.name, b.admin);
   res.json({});
 });
-app.post("/state", ({ org, body: { d, v } }, res) => {
+app.post("/state", ({ org, member, body: { d, v } }, res) => {
+  if (member) {
+    const original = JSON.parse(org.body);
+    if (
+      ["name", "admin", "logo", "phone", "pix"].some(
+        (k) => original[k] !== d[k],
+      )
+    )
+      return res.sendStatus(403);
+  }
   for (const old of JSON.parse(org.body).rents) {
     if (
       !d.rents.some((x) => x.id === old.id) &&

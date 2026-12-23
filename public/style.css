@@ -1730,3 +1730,150 @@ dialog:has(.service-form) {
     }
   }
 }
+@media screen {
+  body[data-layout] {
+    --blue: var(--accent);
+    --soft: color-mix(in srgb, var(--accent) 12%, var(--paper));
+  }
+  body[data-layout] .primary,
+  body[data-layout] .brand svg,
+  body[data-layout] .eloLogo svg {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+    box-shadow: none;
+  }
+  body.dark[data-layout] .primary,
+  body.dark[data-layout] .brand svg,
+  body.dark[data-layout] .eloLogo svg {
+    color: #101214;
+  }
+  body[data-layout] .brand svg {
+    border-radius: 10px;
+    padding: 6px;
+  }
+  body[data-layout] .hero {
+    --shade: #fff;
+    --pic: min(62%, 565px);
+    background:
+      linear-gradient(
+        90deg,
+        var(--shade) calc(100% - var(--pic)),
+        transparent calc(100% - var(--pic) * 0.68)
+      ),
+      var(--car) right 53% / var(--pic) auto no-repeat,
+      var(--shade);
+    min-height: 160px;
+  }
+  body.dark[data-layout] .hero {
+    --shade: #181a1d;
+  }
+  body[data-layout] .hero .actions {
+    align-self: center;
+  }
+  body[data-layout] .hero {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    align-content: center;
+  }
+  body[data-layout="wide"] .hero {
+    min-height: 255px;
+    --pic: min(68%, 760px);
+  }
+  body[data-layout="compact"] .hero {
+    min-height: 114px;
+    padding: 14px 20px;
+    --pic: min(50%, 380px);
+  }
+  body[data-layout="compact"] .stats a {
+    padding: 14px;
+  }
+  body[data-layout="compact"] .hero h1 {
+    font-size: 25px;
+  }
+  body[data-layout="compact"] .hero h1:before {
+    display: none;
+  }
+  .carsGallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(154px, 1fr));
+    gap: 12px;
+    margin: 16px 0 24px;
+  }
+  .carsGallery button {
+    display: block;
+    white-space: normal;
+    padding: 0;
+    overflow: hidden;
+    text-align: left;
+  }
+  .carsGallery img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1.73;
+    object-fit: cover;
+    object-position: 50% 60%;
+  }
+  .carsGallery span {
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 40px;
+  }
+  .carsGallery button[aria-pressed="true"] {
+    outline: 2px solid var(--accent);
+    color: var(--blue);
+    background: var(--soft);
+  }
+  .carsGallery button:hover {
+    border-color: var(--accent);
+  }
+  .carsGallery button:focus-visible {
+    outline: 3px solid var(--ink);
+  }
+  @media (max-width: 950px) {
+    body[data-layout] .hero {
+      --pic: 58%;
+      background-image:
+        linear-gradient(90deg, var(--shade) 36%, transparent 90%), var(--car);
+    }
+    body[data-layout] .hero h1,
+    body[data-layout] .hero small {
+      text-shadow: 0 0 8px var(--shade);
+    }
+  }
+  @media (max-width: 600px) {
+    body[data-layout] .hero {
+      --pic: 100%;
+      min-height: 210px;
+      align-content: end;
+      background-image:
+        linear-gradient(0deg, var(--shade) 33%, transparent 82%), var(--car);
+      background-position:
+        center,
+        center 80%;
+    }
+    body[data-layout="wide"] .hero {
+      min-height: 295px;
+      background-position:
+        center,
+        center 100%;
+    }
+    body[data-layout="compact"] .hero {
+      min-height: 145px;
+      background-image:
+        linear-gradient(90deg, var(--shade), transparent 115%), var(--car);
+      background-position: center;
+    }
+    .carsGallery {
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+    .carsGallery span {
+      font-size: 12px;
+      padding: 7px;
+    }
+  }
+}
