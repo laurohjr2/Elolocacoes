@@ -160,18 +160,40 @@ async function load() {
   }
   orgId = data.orgId;
   if (!data.d) {
-    document.body.className = "auth " + (localStorage.theme ?? "dark");
-    $("main").innerHTML =
-      "<section><h1>Elo Locações</h1><h2>" +
-      (data.setup ? "Criar conta principal" : "Acesse sua locadora") +
-      "</h2><form>" +
-      fields(
-        data.setup
-          ? credentials
-          : { login: "Usuário", password: credentials.password },
-        data.setup ? { name: "Elo Locações", admin: "Ricardo Costa" } : {},
-      ) +
-      '<button class="primary">Continuar</button></form></section>';
+    localStorage.theme ??= "dark";
+    document.body.className = "auth " + localStorage.theme;
+    const logo = `<div class="eloLogo">${icon("link-2")}<div>Elo Locações<small>Gestão de frotas</small></div></div>`;
+    $("main").innerHTML = `
+      <div class="showroom">
+        ${logo}
+        <p>Sua frota em<br>movimento.</p>
+      </div>
+      <div class="entry">
+        ${btn("Alternar tema", "theme", localStorage.theme ? "sun" : "moon", "icon")}
+        <div class="access">
+          ${logo}
+          <h1>${data.setup ? "Criar conta principal" : "Acesse sua locadora"}</h1>
+          <p>${data.setup ? "Cadastre a locadora e defina seus dados de acesso." : "Gerencie veículos, contratos e repasses em um só lugar."}</p>
+          <form>
+            ${fields(
+              data.setup
+                ? credentials
+                : { login: "Usuário", password: "Senha|password" },
+              data.setup ? { name: "Elo Locações" } : {},
+            )}
+            <button class="primary">${data.setup ? "Criar conta" : "Entrar"}${icon("arrow-right")}</button>
+          </form>
+        </div>
+      </div>`;
+    $("input[name=login]").autocomplete = "username";
+    $("input[name=login]").placeholder = "Digite seu usuário";
+    $("input[name=password]").autocomplete = data.setup
+      ? "new-password"
+      : "current-password";
+    $("input[name=password]").placeholder = data.setup
+      ? "Mínimo de 10 caracteres"
+      : "Digite sua senha";
+    lucide.createIcons();
     $("form").onsubmit = async (e) => {
       e.preventDefault();
       try {

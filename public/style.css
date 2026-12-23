@@ -572,14 +572,6 @@ form .primary {
   width: 18px;
   height: 18px;
 }
-.auth main {
-  margin: 12vh auto;
-  max-width: 420px;
-}
-.auth h2,
-.auth button {
-  margin-top: 20px;
-}
 .auth aside {
   display: none;
 }
@@ -1486,8 +1478,7 @@ dialog:has(.service-form) {
     background: #3c2225;
     color: #ff8585 !important;
   }
-  .dark .hero,
-  .dark.auth h1 {
+  .dark .hero {
     padding: 24px 26px;
     min-height: 146px;
     border: 1px solid var(--line);
@@ -1497,8 +1488,7 @@ dialog:has(.service-form) {
       url(/coupe.svg) right center/auto 110% no-repeat,
       #090a0c;
   }
-  .dark .hero h1,
-  .dark.auth h1 {
+  .dark .hero h1 {
     font-size: clamp(28px, 2.65vw, 42px);
     font-weight: 850;
     letter-spacing: -1.6px;
@@ -1514,15 +1504,6 @@ dialog:has(.service-form) {
   }
   .dark .hero .actions {
     align-self: end;
-  }
-  .dark.auth h1 {
-    background-size:
-      cover,
-      auto 80%;
-    background-position:
-      center,
-      right bottom;
-    min-height: 185px;
   }
   .dark .hero small {
     color: #d0d3da;
@@ -1557,6 +1538,195 @@ dialog:has(.service-form) {
     }
     .totals h3 {
       font-size: 16px;
+    }
+  }
+}
+
+@media screen {
+  body {
+    --car: url(/orange.webp);
+  }
+  body.dark {
+    --car: url(/black.webp);
+  }
+  .auth main {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 54% 46%;
+    min-height: 100svh;
+    background: var(--paper);
+  }
+  .auth.dark main {
+    background: #101214;
+  }
+  .showroom {
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    gap: 26px;
+    padding: 7.5%;
+    color: white;
+    background:
+      linear-gradient(transparent 48%, #120d098c 73%, #110d0af2),
+      var(--car) center 57% / cover;
+  }
+  .dark .showroom {
+    background-image:
+      linear-gradient(#08090b33 0%, transparent 42%, #101214f9 100%), var(--car);
+  }
+  .showroom p {
+    font-size: clamp(44px, 4.4vw, 90px);
+    letter-spacing: -0.055em;
+    line-height: 1.01;
+    font-weight: 900;
+  }
+  .entry {
+    display: grid;
+    place-items: center;
+    padding: 72px 9%;
+    position: relative;
+  }
+  .entry .icon {
+    position: absolute;
+    top: 22px;
+    right: 22px;
+    background: transparent;
+    border: 1px solid var(--line);
+  }
+  .entry .icon:hover {
+    color: var(--blue);
+  }
+  .access {
+    width: min(100%, 390px);
+  }
+  .eloLogo {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    font-size: 20px;
+    font-weight: 850;
+    letter-spacing: -0.7px;
+  }
+  .eloLogo small {
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.9px;
+    font-size: 9px;
+    margin-top: 2px;
+    color: inherit;
+    opacity: 0.8;
+  }
+  .eloLogo svg {
+    width: 39px;
+    height: 39px;
+    background: #ff7625;
+    color: #171513;
+    border-radius: 10px;
+    padding: 7px;
+    stroke-width: 3;
+  }
+  .dark .eloLogo svg {
+    background: var(--blue);
+  }
+  .access h1 {
+    margin: 36px 0 10px;
+  }
+  .access p {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.55;
+    margin-bottom: 26px;
+  }
+  .access form {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .access label {
+    font-size: 13px;
+    color: inherit;
+    font-weight: 600;
+  }
+  .access input {
+    height: 46px;
+    margin-top: 4px;
+    font-size: 14px;
+    font-weight: 400;
+  }
+  .auth:not(.dark) input {
+    background: #fafafa;
+    border-color: #dadde1;
+  }
+  .auth input:focus-visible {
+    outline: 2px solid #ff8d39;
+  }
+  .auth.dark input:focus-visible {
+    outline-color: var(--blue);
+  }
+  .access .primary {
+    width: 100%;
+    height: 46px;
+    font-weight: 700;
+    margin: 5px 0 0;
+  }
+  .auth:not(.dark) .primary {
+    background: #ff7625;
+    border-color: #ff7625;
+    color: #19130d;
+    box-shadow: none;
+  }
+  .access .primary:hover {
+    filter: brightness(1.08);
+  }
+  body:not(.dark) .hero {
+    min-height: 146px;
+    border-radius: 12px;
+    padding: 24px 26px;
+    background:
+      linear-gradient(90deg, #fff 25%, #ffffffde 47%, transparent 78%),
+      var(--car) right 52% / min(65%, 580px) auto no-repeat,
+      white;
+    border: 1px solid var(--line);
+  }
+  body:not(.dark) .hero .actions {
+    align-self: end;
+  }
+  @media (max-width: 760px) {
+    .auth main {
+      display: flex;
+      flex-direction: column;
+    }
+    .showroom {
+      height: clamp(160px, 32svh, 340px);
+      background-position: center 50%;
+    }
+    .showroom > * {
+      display: none;
+    }
+    .entry {
+      padding: 32px 7%;
+    }
+    .entry .icon {
+      top: 30px;
+      right: 7%;
+    }
+    .access h1 {
+      font-size: 25px;
+      margin-top: 26px;
+    }
+    .access input {
+      font-size: 16px;
+    }
+    body:not(.dark) .hero {
+      padding: 16px;
+      background-size:
+        cover,
+        auto 100%;
+      background-position:
+        center,
+        right -90px center;
+      background-image:
+        linear-gradient(90deg, #fff 20%, #ffffffca 55%, transparent), var(--car);
     }
   }
 }
